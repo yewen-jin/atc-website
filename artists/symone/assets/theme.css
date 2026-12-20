@@ -445,13 +445,13 @@ body {
 }
 
 @media (min-width: 761px) {
-    body {
-        height: 100vh;
-        overflow: hidden;
-    }
-
+    /* Fill the window, but never get shorter than the title + nav column +
+       home link. On a short window (small laptop, browser zoom, phone in
+       landscape) the page then scrolls as well as the pink panel, instead
+       of clipping the panel bottom, the last nav item and the home link. */
     .page {
-        height: calc(100vh - var(--sp-8) - var(--sp-8));
+        min-height: calc(100vh - var(--sp-8) - var(--sp-8));
+        min-height: calc(100dvh - var(--sp-8) - var(--sp-8));
         display: grid;
         grid-template-rows: auto minmax(0, 1fr);
     }
@@ -492,6 +492,10 @@ body {
     .content-area {
         height: 100%;
         min-height: 0;
+        /* Size containment: the panel's contents never make the layout
+           taller. It takes whatever height the window (or the nav column,
+           if that's taller) gives it and scrolls inside. */
+        contain: size;
         overflow-x: hidden;
         overflow-y: auto;
         /* Reserve the scrollbar gutter so switching to a section that
