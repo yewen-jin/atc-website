@@ -50,6 +50,10 @@
     --sp-7: 20px;
     --sp-8: 24px;
     --sp-9: 32px;
+
+    /* Height-fit unit: 1px, except in the desktop layout, where it shrinks
+       with the window height so the page fits without scrolling. */
+    --u: 1px;
 }
 
 body {
@@ -433,7 +437,6 @@ body {
 .back-link {
     display: block;
     width: fit-content;
-    margin-inline: auto;
     padding: var(--sp-3) var(--sp-4);
     font-family: "FreePixel", "W95Fa", monospace;
     font-size: var(--fs-6);
@@ -444,43 +447,97 @@ body {
     background: rgba(255, 255, 255, 0.5);
 }
 
-@media (min-width: 761px) {
-    body {
-        height: 100vh;
-        overflow: hidden;
-    }
-
-    .page {
-        height: calc(100vh - var(--sp-8) - var(--sp-8));
+/* The home link sits in the top-left corner, on the title's row, wherever
+   there's room beside the title (sideways phones and up; upright phones
+   keep it on its own line above the title). The two 1fr columns keep the
+   title centered on the page. */
+@media (min-width: 520px) {
+    .title-bar {
         display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
-    }
-
-    /* Two columns: the nav stack with the home link directly beneath it,
-       and the content panel spanning both rows so it keeps full height
-       and never overlaps the link. */
-    .main-layout {
-        display: grid;
-        grid-template-columns: 230px minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
-    }
-
-    .left-nav {
-        grid-column: 1;
-        grid-row: 1;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
     }
 
     .back-link {
         grid-column: 1;
-        grid-row: 2;
-        align-self: end;
+        grid-row: 1;
         justify-self: start;
-        margin-inline: 0;
+    }
+
+    .title-bar h1 {
+        grid-column: 2;
+    }
+}
+
+@media (min-width: 761px) and (min-height: 501px) {
+    /* Shrink to fit the window height. --u is 1px when the window has room
+       for the full-size title + nav column (860px plus page padding; Safari
+       wraps two nav labels, so it needs the most), and shrinks in step with
+       the window down to 0.6px (about 565px tall). */
+    :root {
+        --u: clamp(0.6px, calc((100vh - 2 * var(--sp-8)) / 860), 1px);
+    }
+    @supports (height: 100dvh) {
+        :root {
+            --u: clamp(0.6px, calc((100dvh - 2 * var(--sp-8)) / 860), 1px);
+        }
+    }
+
+    /* The same spacing and type scale as :root, multiplied by --u, for the
+       frame and the pink panel. */
+    .title-bar,
+    .left-nav,
+    .content-area {
+        --sp-2: calc(6 * var(--u));
+        --sp-3: calc(8 * var(--u));
+        --sp-4: calc(10 * var(--u));
+        --sp-5: calc(12 * var(--u));
+        --sp-6: calc(16 * var(--u));
+        --sp-7: calc(20 * var(--u));
+        --sp-8: calc(24 * var(--u));
+        --sp-9: calc(32 * var(--u));
+        --fs-6: calc(22 * var(--u));
+        --fs-7: calc(35.2 * var(--u)); /* 2.2rem */
+        --fs-display: min(clamp(2rem, 5vw, 3.8rem), calc(60.8 * var(--u)));
+    }
+
+    /* Reading text in the panel stops shrinking at the phone layout's size. */
+    .content-area {
+        --fs-6: max(var(--fs-3), calc(22 * var(--u)));
+    }
+
+    .nav-icon {
+        width: calc(128 * var(--u));
+        height: calc(116 * var(--u));
+    }
+
+    .content-video,
+    .intro-text {
+        max-width: calc(860 * var(--u));
+    }
+
+    /* Below the shrink floor, the page never gets shorter than the title +
+       nav column, so it scrolls as well as the pink panel instead of
+       clipping the panel bottom and the last nav item. */
+    .page {
+        min-height: calc(100vh - var(--sp-8) - var(--sp-8));
+        min-height: calc(100dvh - var(--sp-8) - var(--sp-8));
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    /* Two columns: the nav stack, and the content panel at full height. */
+    .main-layout {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+    }
+
+    .left-nav {
+        grid-column: 1;
     }
 
     .content-area {
         grid-column: 2;
-        grid-row: 1 / -1;
     }
 
     .title-bar,
@@ -492,6 +549,10 @@ body {
     .content-area {
         height: 100%;
         min-height: 0;
+        /* Size containment: the panel's contents never make the layout
+           taller. It takes whatever height the window (or the nav column,
+           if that's taller) gives it and scrolls inside. */
+        contain: size;
         overflow-x: hidden;
         overflow-y: auto;
         /* Reserve the scrollbar gutter so switching to a section that
@@ -512,7 +573,8 @@ body {
     }
 }
 
-@media (max-width: 760px) {
+/* Phone layout: narrow screens, and phones held sideways (short and wide). */
+@media (max-width: 760px), (max-height: 500px) {
     body {
         padding: var(--sp-5);
     }
