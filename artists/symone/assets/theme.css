@@ -50,6 +50,10 @@
     --sp-7: 20px;
     --sp-8: 24px;
     --sp-9: 32px;
+
+    /* Height-fit unit: 1px, except in the desktop layout, where it shrinks
+       with the window height so the page fits without scrolling. */
+    --u: 1px;
 }
 
 body {
@@ -444,11 +448,58 @@ body {
     background: rgba(255, 255, 255, 0.5);
 }
 
-@media (min-width: 761px) {
-    /* Fill the window, but never get shorter than the title + nav column +
-       home link. On a short window (small laptop, browser zoom, phone in
-       landscape) the page then scrolls as well as the pink panel, instead
-       of clipping the panel bottom, the last nav item and the home link. */
+@media (min-width: 761px) and (min-height: 501px) {
+    /* Shrink to fit the window height. --u is 1px when the window has room
+       for the full-size title + nav column + home link (900px plus page
+       padding; Safari wraps two nav labels, so it needs the most), and
+       shrinks in step with the window down to 0.6px (about 590px tall). */
+    :root {
+        --u: clamp(0.6px, calc((100vh - 2 * var(--sp-8)) / 900), 1px);
+    }
+    @supports (height: 100dvh) {
+        :root {
+            --u: clamp(0.6px, calc((100dvh - 2 * var(--sp-8)) / 900), 1px);
+        }
+    }
+
+    /* The same spacing and type scale as :root, multiplied by --u, for the
+       frame and the pink panel. */
+    .title-bar,
+    .left-nav,
+    .back-link,
+    .content-area {
+        --sp-2: calc(6 * var(--u));
+        --sp-3: calc(8 * var(--u));
+        --sp-4: calc(10 * var(--u));
+        --sp-5: calc(12 * var(--u));
+        --sp-6: calc(16 * var(--u));
+        --sp-7: calc(20 * var(--u));
+        --sp-8: calc(24 * var(--u));
+        --sp-9: calc(32 * var(--u));
+        --fs-6: calc(22 * var(--u));
+        --fs-7: calc(35.2 * var(--u)); /* 2.2rem */
+        --fs-display: min(clamp(2rem, 5vw, 3.8rem), calc(60.8 * var(--u)));
+    }
+
+    /* Reading text in the panel stops shrinking at the phone layout's size. */
+    .content-area {
+        --fs-6: max(var(--fs-3), calc(22 * var(--u)));
+    }
+
+    .nav-icon {
+        width: calc(128 * var(--u));
+        height: calc(116 * var(--u));
+    }
+
+    .content-video,
+    .intro-text {
+        max-width: calc(860 * var(--u));
+    }
+
+    /* Below the shrink floor, the page never gets shorter than the title +
+       nav column + home link, so it scrolls as well as the pink panel
+       instead of clipping the panel bottom, the last nav item and the
+       home link. */
     .page {
         min-height: calc(100vh - var(--sp-8) - var(--sp-8));
         min-height: calc(100dvh - var(--sp-8) - var(--sp-8));
@@ -516,7 +567,8 @@ body {
     }
 }
 
-@media (max-width: 760px) {
+/* Phone layout: narrow screens, and phones held sideways (short and wide). */
+@media (max-width: 760px), (max-height: 500px) {
     body {
         padding: var(--sp-5);
     }
